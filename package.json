@@ -1,0 +1,20 @@
+{
+  "name": "unnamed-contracts",
+  "version": "0.1.0",
+  "description": "UNNAMED contracts: BSC privacy trading protocol, privacy curve launchpad and flap presale.",
+  "license": "MIT",
+  "scripts": {
+    "build": "forge build",
+    "build:curve": "FOUNDRY_PROFILE=privacy-curve forge build",
+    "test:forge": "forge test -vv",
+    "test:curve": "FOUNDRY_PROFILE=privacy-curve forge test -vv",
+    "setup:circuits": "bash scripts/setup_circuits.sh"
+  },
+  "dependencies": {
+    "@taceo/circom-lib": "^0.10.0",
+    "circomlib": "^2.0.5",
+    "ethers": "^6.17.0",
+    "snarkjs": "^0.8.0",
+    "ws": "^8.18.0"
+  }
+}

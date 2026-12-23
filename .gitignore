@@ -1,0 +1,37 @@
+# dependencies / build output
+node_modules/
+build/
+cache/
+out/
+broadcast/
+circuits/build/
+
+# circuit artifacts
+*.zkey
+*.ptau
+*.wtns
+*.r1cs
+*.sym
+*.wasm
+
+# secrets and local records — never commit
+.env
+.env.*
+!.env.example
+*notes*.json
+*secret*.json
+*.key
+*.pem
+*.p12
+*.pfx
+keystore/
+.faucet-wallets.json
+.unnamed-deployer.json
+deployments.*.json
+buyback-vault-state.json
+shield-core.js
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/

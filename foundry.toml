@@ -1,0 +1,18 @@
+[profile.default]
+src = "contracts/privacy"
+test = "contracts/privacy/test"
+out = "build/forge-out"
+solc = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+evm_version = "prague"
+
+[profile.privacy-curve]
+src = "contracts/privacy-curve"
+test = "contracts/privacy-curve/test"
+out = "build/forge-out-curve"
+solc = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+evm_version = "prague"
+via_ir = true
