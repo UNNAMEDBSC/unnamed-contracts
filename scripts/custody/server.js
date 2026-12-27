@@ -6,6 +6,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { Custody, humanError } = require("./custody");
+const { XChain } = require("./xchain");
 
 const PORT = Number(process.env.CUSTODY_PORT || 8792);
 const SECRET = process.env.CUSTODY_API_SECRET || "";
@@ -25,6 +26,7 @@ const custody = new Custody({ relayerKey: process.env.RELAYER_PRIVATE_KEY,
       rebateWei: rebateWei.toString(), claimableWei: claimableWei.toString() }),
   onDepositDetected: (chatId, amountWei) =>
     notifyBot({ kind: "deposit_detected", chatId: String(chatId), amountWei: amountWei.toString() }),
+  onTokenDeposit: (c) => notifyBot({ kind: "token_deposit", ...c }),
   dir: process.env.CUSTODY_DIR || undefined,
   // Risk alerts -> bot notify channel (bot forwards to ADMIN_CHAT_ID).
   onRiskAlert: (event) => {
@@ -32,6 +34,10 @@ const custody = new Custody({ relayerKey: process.env.RELAYER_PRIVATE_KEY,
       headers: { "content-type": "application/json", "x-custody-secret": SECRET },
       body: JSON.stringify({ kind: "risk_alert", ...event }) }).catch(() => {});
   } });
+
+// Cross-chain custodial delegated trading + Relay in/out (2026-12-23).
+// Money-moving routes are called by the bot only after user confirm.
+const xchain = new XChain(custody);
 
 const json = (res, code, obj) => {
   res.writeHead(code, { "content-type": "application/json" });
@@ -61,7 +67,39 @@ const server = http.createServer(async (req, res) => {
       if (req.url === "/custody/bindref") return json(res, 200, custody.bindReferrer(chatId, b.referrer));
       if (req.url === "/custody/referral") return json(res, 200, custody.referralInfo(chatId));
       if (req.url === "/custody/claimref") return json(res, 200, await custody.claimReferral(chatId));
+      if (req.url === "/custody/bindpromo") return json(res, 200, custody.bindPromo(chatId));
+      if (req.url === "/custody/promo") return json(res, 200, custody.promoInfo(chatId));
+      if (req.url === "/custody/claimpromo") return json(res, 200, await custody.claimPromo(chatId));
+      // Custodial token deposits (public leg): register/scan/sell/withdraw.
+      if (req.url === "/custody/token/register")
+        return json(res, 200, await custody.registerToken(chatId, b.token));
+      if (req.url === "/custody/token/quote")
+        return json(res, 200, await custody.tokenQuote(chatId, b.token, b.amountWei));
+      if (req.url === "/custody/token/sell")
+        return json(res, 200, await custody.sellCustodialToken(chatId, b.token, b.amountWei));
+      if (req.url === "/custody/token/withdraw")
+        return json(res, 200, await custody.withdrawCustodialToken(chatId, b.token, b.amountWei, b.recipient));
       if (req.url === "/custody/export") return json(res, 200, { credential: custody.exportCredential(chatId) });
+      // Cross-chain (托管代买 + Relay). Body: {chatId, chain, token?,
+      // amountWei, side?, direction?, recipient?, create?}
+      if (req.url === "/custody/xchain/balances")
+        return json(res, 200, await xchain.balances(chatId, { create: b.create !== false }));
+      if (req.url === "/custody/xchain/quote")
+        return json(res, 200, b.side === "sell"
+          ? await xchain.quoteSell(b.chain, b.token, b.amountWei)
+          : await xchain.quoteBuy(b.chain, b.token, b.amountWei));
+      if (req.url === "/custody/xchain/buy")
+        return json(res, 200, await xchain.buy(chatId, b.chain, b.token, b.amountWei));
+      if (req.url === "/custody/xchain/sell")
+        return json(res, 200, await xchain.sell(chatId, b.chain, b.token, b.amountWei));
+      if (req.url === "/custody/xchain/withdraw")
+        return json(res, 200, await xchain.withdraw(chatId, b.chain, b.token || null, b.amountWei, b.recipient));
+      if (req.url === "/custody/xchain/relayquote")
+        return json(res, 200, await xchain.relayQuote(b.direction, b.chain, b.amountWei, chatId, b.recipient));
+      if (req.url === "/custody/xchain/relayin")
+        return json(res, 200, await xchain.relayIn(chatId, b.chain, b.amountWei));
+      if (req.url === "/custody/xchain/relayout")
+        return json(res, 200, await xchain.relayOut(chatId, b.chain, b.amountWei, b.recipient));
       return json(res, 404, { error: "not found" });
     } catch (e) { return json(res, 500, { error: humanError(e).message }); }
   });
@@ -94,6 +132,7 @@ setInterval(() => custody.syncTree().catch(() => {}), 5000);
 // Free public WS endpoint by default (no paid RPC needed); override
 // with CUSTODY_WS_URL. HTTP poll stays as fallback if WS drops.
 let sweeping = false, sweepAgain = false, sweepAgainProvider = null, lastScanAt = 0, lastScanDoneAt = 0, lastScanLogAt = 0;
+let scanAgg = { scans: 0, errors: 0, maxMs: 0, fallbacks: 0 };
 async function sweepOnce(provider) {
   if (sweeping) { sweepAgain = true; sweepAgainProvider = provider; return; }
   sweeping = true;
@@ -112,11 +151,20 @@ async function sweepOnce(provider) {
       custody.scanDeposits(provider || custody.provider), 20000, "scan");
     const targets = pending.map((x) => x.chatId);
     const scanMs = Date.now() - scanT0;
-    if (targets.length || scanMs > 5000 || pending.errors ||
+    // Log aggregation: errors used to make this fire every scan
+    // (~8000 lines/6h). Log immediately only for pending deposits,
+    // slow scans, or heavy errors; otherwise a 5-min summary.
+    scanAgg.scans++; scanAgg.errors += pending.errors || 0;
+    scanAgg.maxMs = Math.max(scanAgg.maxMs, scanMs);
+    if (pending.fallback) scanAgg.fallbacks++;
+    if (targets.length || scanMs > 5000 || (pending.errors || 0) >= 10 ||
         Date.now() - lastScanLogAt > 300000) {
-      lastScanLogAt = Date.now();
       console.log("[custody] scan", scanMs + "ms", "via", provider ? "ws" : "http",
-        "pending", targets.length, "errors", pending.errors || 0);
+        "pending", targets.length, "errors", pending.errors || 0,
+        "| since last log: scans", scanAgg.scans, "errors", scanAgg.errors,
+        "maxMs", scanAgg.maxMs, "multicallFallbacks", scanAgg.fallbacks);
+      lastScanLogAt = Date.now();
+      scanAgg = { scans: 0, errors: 0, maxMs: 0, fallbacks: 0 };
     }
     await Promise.all(targets.map(async (chatId) => {
       try {
@@ -161,7 +209,11 @@ function connectWs() {
   const on = (ev, fn) => (sock.addEventListener ? sock.addEventListener(ev, fn) : sock.on(ev, fn));
   on("open", async () => {
     wsBackoff = 1000;
-    wsProvider = { getBalance: async (addr) => BigInt(await rpc("eth_getBalance", [addr, "latest"])) };
+    wsProvider = {
+      getBalance: async (addr) => BigInt(await rpc("eth_getBalance", [addr, "latest"])),
+      // eth_call for Multicall3 batch balance scans (one call for all users).
+      call: async ({ to, data }) => rpc("eth_call", [{ to, data }, "latest"]),
+    };
     try { await rpc("eth_subscribe", ["newHeads"]); console.log("[custody] realtime WS watcher on", WS_URL); }
     catch (e) { console.error("[custody] ws subscribe", e.message); try { sock.close(); } catch {} }
   });
@@ -198,5 +250,11 @@ setInterval(() => {
   if (Date.now() - lastScanDoneAt < 20000) return;
   sweepOnce(null);
 }, Number(process.env.CUSTODY_SWEEP_INTERVAL_MS || 15000));
+// Custodial token-deposit scan: whitelist + registered tokens on
+// every deposit address (one multicall per user). 45s cadence is
+// plenty; /positions also scans the requesting user immediately.
+custody.scanAllTokenDeposits().catch((e) => console.error("[custody] token scan", e.message));
+setInterval(() => custody.scanAllTokenDeposits()
+  .catch((e) => console.error("[custody] token scan", e.message)), 45000);
 // Release note reservations from abandoned confirm cards (>5min).
 setInterval(() => { try { custody.expirePrepared(); } catch {} }, 30000);

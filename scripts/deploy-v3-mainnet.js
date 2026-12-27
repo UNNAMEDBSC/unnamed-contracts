@@ -1,7 +1,7 @@
 // Deploy PancakeV3Adapter (channel 2: PancakeSwap V3 main pools)
 // to BSC mainnet and register it on the live ShieldRouter.
 // DRY-RUN BY DEFAULT. Real deployment requires --confirm-mainnet.
-// Owner key is read from .env.mainnet-deployer (or $DEPLOYER_ENV_FILE)
+// Owner key is read from ../../mainnet-prep/.env.mainnet-deployer
 // (DEPLOYER_PRIVATE_KEY) and never printed.
 "use strict";
 const fs = require("fs");
@@ -26,7 +26,7 @@ async function main() {
   if (!confirm) { console.log("DRY-RUN only. Add --confirm-mainnet to deploy."); return; }
   if (record.addresses.AdapterPancakeV3) throw new Error("AdapterPancakeV3 already in record; refusing double deploy");
 
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const rpc = process.env.BSC_MAINNET_RPC || "https://bsc-dataseed.bnbchain.org";
   const provider = new ethers.JsonRpcProvider(rpc, 56, { staticNetwork: true });

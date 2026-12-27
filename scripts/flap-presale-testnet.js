@@ -57,7 +57,7 @@ async function main() {
     "https://bsc-testnet-rpc.publicnode.com", 97, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 97n) throw new Error("not testnet");
   const owner = new ethers.Wallet(keyFrom(
-    path.join(ROOT, ".env.testnet"),
+    path.join(ROOT, "..", "phase1", ".env.testnet"),
     "0xb089dDdcC8483FcFED0CC13Dea7a85ab84D86457"), provider);
   const record = { chainId: 97, shield: SHIELD, portal: PORTAL, tokenImplV3: TOKEN_IMPL_V3, txs: {} };
   const save = () => fs.writeFileSync(RECORD, JSON.stringify(record, null, 2) + "\n");
@@ -66,7 +66,7 @@ async function main() {
   console.log("owner", owner.address, ethers.formatEther(await provider.getBalance(owner.address)));
   if ((await provider.getBalance(owner.address)) < ethers.parseEther("0.045")) {
     const funder = new ethers.Wallet(keyFrom(
-      (process.env.DEPLOYER_KEY_FILE || path.join(process.env.HOME, ".unnamed-deployer.json")),
+      path.join(process.env.HOME, "workspace/sanyang-bsc/.mainnet-deployer.json"),
       "0xdA7ca138B4102baaf6039E2fe8b589Cf95f737bC"), provider);
     const ftx = await funder.sendTransaction({ to: owner.address, value: ethers.parseEther("0.03"), ...GAS });
     record.txs.fund = ftx.hash; await ftx.wait(); save();

@@ -14,7 +14,7 @@ const snarkjs = require("snarkjs");
 const ctx = { console, crypto: globalThis.crypto };
 vm.createContext(ctx);
 vm.runInContext(
-  fs.readFileSync((process.env.SHIELD_CORE_PATH || path.join(__dirname, "..", "shield-core.js")), "utf8"),
+  fs.readFileSync(path.join(__dirname, "..", "..", "tg-app", "miniapp", "shield-core.js"), "utf8"),
   ctx
 );
 const U = ctx.UnnamedShield;
@@ -24,7 +24,7 @@ const TOKEN = "0x0Bd65B560c5616f302635a4868FfceF3657f4848"; // MTAX mock
 const MOCK_ROUTER = "0xf5E8d5b01c747a4029e9937E7aE4Bb79aC7d1fe2";
 const WBNB = "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd";
 const RPC = "https://bsc-testnet-rpc.publicnode.com";
-const RELAYER = process.env.RELAYER_URL || "http://127.0.0.1:8790";
+const RELAYER = "http://45.77.170.100";
 const NOTES_FILE = path.join(__dirname, "..", "acceptance-notes-20261220.json");
 const DEPOSIT = ethers.parseEther("0.000045");
 const BUY_X = ethers.parseEther("0.00002");
@@ -52,7 +52,7 @@ const CIRCUITS = {
 };
 
 function loadKey() {
-  const env = fs.readFileSync(path.join(__dirname, "..", ".env.testnet"), "utf8");
+  const env = fs.readFileSync(path.join(__dirname, "..", "..", "phase1", ".env.testnet"), "utf8");
   return env.match(/^PRIVATE_KEY=(.+)$/m)[1].trim();
 }
 async function prove(kind, input) {

@@ -16,12 +16,12 @@ const KEEPER = "0xb089dDdcC8483FcFED0CC13Dea7a85ab84D86457"; // relay /health se
 const MAX_BATCH = ethers.parseEther("0.01");
 const MIN_BATCH = ethers.parseEther("0.005");
 const INTERVAL = 1800n;
-const SECRET_PATH = (process.env.VAULT_NOTE_SECRET_FILE || path.join(ROOT, "buyback-vault-note-secret.json"));
+const SECRET_PATH = path.join(ROOT, "..", "mainnet-prep", "buyback-vault-note-secret.json");
 const RECORD_PATH = path.join(ROOT, "deployments.buyback-vault.json");
 
 async function main() {
   if (fs.existsSync(RECORD_PATH)) throw new Error("record exists, already deployed?");
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const provider = new ethers.JsonRpcProvider("https://bsc-dataseed.bnbchain.org", 56, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 56n) throw new Error("expected chainId 56");
@@ -78,7 +78,7 @@ async function main() {
     router: ROUTER, unn: UNN, keeper: KEEPER, owner: wallet.address,
     params: { maxBatchBnb: "0.01", minBatchBnb: "0.005", minIntervalSec: 1800 },
     noteOwnerId: ownerId.toString(), deployedAt: new Date().toISOString(),
-    secretStorage: "local 0600 file (value not recorded here)",
+    secretStorage: "local 0600 file in mainnet-prep (value not recorded here)",
   };
   fs.writeFileSync(RECORD_PATH, JSON.stringify(record, null, 2));
   console.log("record written", RECORD_PATH);

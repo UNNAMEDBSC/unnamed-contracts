@@ -1,7 +1,7 @@
 // Deploy FlapPrivacyPresale (flap privacy presale v1) to BSC mainnet
 // and register it on the live ShieldRouter at the next free channel.
 // DRY-RUN BY DEFAULT. Real deployment requires --confirm-mainnet.
-// Owner key is read from .env.mainnet-deployer (or $DEPLOYER_ENV_FILE)
+// Owner key is read from ../../mainnet-prep/.env.mainnet-deployer
 // (DEPLOYER_PRIVATE_KEY) and never printed.
 // Params (2026-12-23 user confirmation): ShieldRouter + Portal as
 // below, feeRecipient = deploy wallet, Pancake V2 router + WBNB.
@@ -58,7 +58,7 @@ async function main() {
     if (prev.presale) throw new Error("record already has presale " + prev.presale + "; refusing double deploy");
   }
 
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const wallet = new ethers.Wallet(key, provider);
   if (wallet.address.toLowerCase() !== owner.toLowerCase())

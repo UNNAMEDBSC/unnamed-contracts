@@ -613,7 +613,7 @@ contract ShieldRouter {
     }
 
     // ------------------------------------------------------------------
-    // Merkle tree + proof verification
+    // Merkle tree + proof verification (same construction as phase3)
     // ------------------------------------------------------------------
 
 
@@ -646,7 +646,7 @@ contract ShieldRouter {
 
 
     /// @dev Insert two consecutive leaves with one merged path walk
-    ///.
+    /// (same construction as phase3 PoolBase._insertPair).
     function _insertPair(uint256 leafA, uint256 leafB) internal returns (uint256 indexA, uint256 indexB) {
         indexA = nextIndex;
         indexB = indexA + 1;

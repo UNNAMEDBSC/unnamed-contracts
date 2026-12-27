@@ -36,7 +36,7 @@ async function main() {
   const rpc = process.env.BSC_TESTNET_RPC || "https://bsc-testnet-rpc.publicnode.com";
   const provider = new ethers.JsonRpcProvider(rpc, 97, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 97n) throw new Error("expected 97");
-  const env = loadEnvFile(path.join(ROOT, ".env.testnet"));
+  const env = loadEnvFile(path.join(ROOT, "..", "phase1", ".env.testnet"));
   const wallet = new ethers.Wallet(env.PRIVATE_KEY, provider);
   const bal = async (a = wallet.address) =>
     BigInt(await provider.send("eth_getBalance", [a, "latest"]));
@@ -45,7 +45,7 @@ async function main() {
   // top up from faucet wallet if needed (testnet only)
   if ((await bal()) < ethers.parseEther("0.002")) {
     const faucets = JSON.parse(fs.readFileSync(
-      (process.env.FAUCET_WALLETS_FILE || path.join(ROOT, ".faucet-wallets.json")), "utf8"));
+      path.join(ROOT, "..", "..", "sanyang-bsc", ".faucet-wallets.json"), "utf8"));
     const fw = new ethers.Wallet(faucets[0].privateKey, provider);
     console.log("faucet", fw.address, "bal", fmt(await bal(fw.address)));
     const tx = await fw.sendTransaction({ to: wallet.address, value: ethers.parseEther("0.005"), ...GAS });

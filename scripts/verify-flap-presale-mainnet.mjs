@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const RECORD = join(root, 'deployments.flap-presale-mainnet.json');
+const RECORD = join(root, process.env.RECORD || 'deployments.flap-presale-mainnet.json');
 const record = JSON.parse(readFileSync(RECORD, 'utf8'));
 const address = record.presale;
 const chainId = 56;

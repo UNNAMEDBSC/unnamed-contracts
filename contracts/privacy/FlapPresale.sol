@@ -418,7 +418,7 @@ contract FlapPrivacyPresale is IShieldAdapter {
     // frontend/relayer queue (mirrored in frontend config); NOT
     // enforced on chain — see contract notes. Internal constants
     // (no getters) for contract-size headroom: deployed size is
-    // 24,447 of the 24,576-byte limit.
+    // 24,521 of the 24,576-byte limit.
     // Small = gross < 0.05 BNB; queue triggers at 10 intents or
     // 24h, whichever first (exact-fill / deadline-urgent intents
     // bypass with a warning). Self-custodial intents must be
@@ -518,6 +518,7 @@ contract FlapPrivacyPresale is IShieldAdapter {
     error BelowMinSubscribePublic();
     error AboveNoteCap();
     error RedeemAboveNoteCap();
+    error OnlyShield();
 
     modifier nonReentrant() {
         if (_guard != 0) revert Reentrant();
@@ -708,10 +709,21 @@ contract FlapPrivacyPresale is IShieldAdapter {
     // ShieldRouter channel: subscribe / exit / redeem
     // ------------------------------------------------------------------
 
+    /// ShieldRouter channel entry (subscribe / exit / redeem). Only
+    /// the immutable ShieldRouter may call it: the redemption permit
+    /// in extraData does not bind the recipient, so a direct public
+    /// swap() would let a mempool observer copy a victim's permit
+    /// and redeem the shares to their own address. Inside the
+    /// router the whole trade (incl. extraData) is proof-bound via
+    /// routeHash and the output is credited as the spender's note,
+    /// so the permit can only ever pay the note that spent the dust.
+    /// Public paths (subscribePublic / exitPublic / claimPublic)
+    /// stay permissionless; they burn msg.sender's own shares.
     function swap(
         address tokenIn, address tokenOut, uint256 amountIn,
         uint256 minOut, address recipient, bytes calldata extraData
     ) external payable nonReentrant returns (uint256 amountOut) {
+        if (msg.sender != shield) revert OnlyShield();
         if (tokenIn == address(0)) {
             if (msg.value != amountIn || tokenOut == address(0)) revert ValueMismatch();
             uint256 pid = projectByShareToken[tokenOut];

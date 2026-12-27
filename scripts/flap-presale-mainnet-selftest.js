@@ -11,7 +11,7 @@
 // note, trade change/out notes (built input first), withdraw intent.
 // Resumable: state + notes files make reruns continue, not redo.
 // DRY-RUN BY DEFAULT. Real run requires --confirm-mainnet.
-// Deployer key read from .env.mainnet-deployer (or $DEPLOYER_ENV_FILE),
+// Deployer key read from ../../mainnet-prep/.env.mainnet-deployer,
 // never printed.
 "use strict";
 const fs = require("fs");
@@ -108,7 +108,7 @@ async function main() {
     return;
   }
 
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const wallet = new ethers.Wallet(key, provider);
   const shieldW = shield.connect(wallet);

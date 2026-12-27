@@ -1,6 +1,6 @@
 // Set UNN as ShieldRouter buyback token and execute buyback-burn of the
 // accumulated buyback bucket (50% of 1% trade fee) on BSC mainnet.
-// Owner key read from .env.mainnet-deployer (or $DEPLOYER_ENV_FILE), never printed.
+// Owner key read from ../../mainnet-prep/.env.mainnet-deployer, never printed.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -20,7 +20,7 @@ async function quote(bucket) {
 async function main() {
   const record = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments.mainnet.json"), "utf8"));
   const shieldAddr = record.addresses.ShieldRouter;
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const rpc = process.env.BSC_MAINNET_RPC || "https://bsc-dataseed.bnbchain.org";
   const provider = new ethers.JsonRpcProvider(rpc, 56, { staticNetwork: true });

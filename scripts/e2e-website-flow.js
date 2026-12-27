@@ -1,7 +1,7 @@
 // E2E: website/TG shared shield core against BSC testnet ShieldRouter.
 // deposit (free) -> quote mock pool -> private buy MTAX (via local
 // relayer-shield HTTP endpoint) -> sell half -> withdraw to origin.
-// Uses the testnet wallet key from .env.testnet (never printed).
+// Uses the phase1 testnet wallet key from .env.testnet (never printed).
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -14,7 +14,7 @@ const snarkjs = require("snarkjs");
 const ctx = { console, crypto: globalThis.crypto };
 vm.createContext(ctx);
 vm.runInContext(
-  fs.readFileSync((process.env.SHIELD_CORE_PATH || path.join(__dirname, "..", "shield-core.js")), "utf8"),
+  fs.readFileSync(path.join(__dirname, "..", "..", "tg-app", "miniapp", "shield-core.js"), "utf8"),
   ctx
 );
 const U = ctx.UnnamedShield;
@@ -47,9 +47,9 @@ const CIRCUITS = {
 };
 
 function loadKey() {
-  const env = fs.readFileSync(path.join(__dirname, "..", ".env.testnet"), "utf8");
+  const env = fs.readFileSync(path.join(__dirname, "..", "..", "phase1", ".env.testnet"), "utf8");
   const m = env.match(/^PRIVATE_KEY=(.+)$/m);
-  if (!m) throw new Error("PRIVATE_KEY not found in .env.testnet");
+  if (!m) throw new Error("PRIVATE_KEY not found in phase1/.env.testnet");
   return m[1].trim();
 }
 async function prove(kind, input) {

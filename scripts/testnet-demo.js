@@ -1,7 +1,7 @@
 // BSC testnet (chain 97 ONLY) deploy + live demo for the generic BSC
 // privacy trading app. No mainnet, no real funds.
 //   node scripts/testnet-demo.js --network bscTestnet
-// Wallet: .env.testnet (key never printed). Balance is tiny
+// Wallet: phase1/.env.testnet (key never printed). Balance is tiny
 // (~0.0017 tBNB at 0.1 gwei), so deployment is staged:
 //   A) verifiers + ShieldRouter + mock tax token + mock Pancake-V2-style
 //      pool + its adapter (channel 101), seed, then live flow
@@ -62,8 +62,8 @@ async function main() {
   const rpc = process.env.BSC_TESTNET_RPC || "https://bsc-testnet-rpc.publicnode.com";
   const provider = new ethers.JsonRpcProvider(rpc, 97, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 97n) throw new Error("expected chainId 97");
-  const env = loadEnvFile(path.join(ROOT, ".env.testnet"));
-  if (!env.PRIVATE_KEY) throw new Error("no PRIVATE_KEY in .env.testnet");
+  const env = loadEnvFile(path.join(ROOT, "..", "phase1", ".env.testnet"));
+  if (!env.PRIVATE_KEY) throw new Error("no PRIVATE_KEY in phase1/.env.testnet");
   const wallet = new ethers.Wallet(env.PRIVATE_KEY, provider);
   const bal = async () => BigInt(await provider.send("eth_getBalance", [wallet.address, "latest"]));
   console.log("wallet", wallet.address, "balance", fmt(await bal()), "tBNB");
@@ -79,7 +79,7 @@ async function main() {
   }
 
   const record = loadRecord();
-  record.reused = { ...REUSE, note: "Poseidon2 T4/T8 libraries reused from earlier testnet deployments" };
+  record.reused = { ...REUSE, note: "Poseidon2 T4/T8 libraries reused from phase1-3 testnet deployments" };
   record.venues = VENUES;
   record.wallet = wallet.address;
   saveRecord(record);

@@ -16,7 +16,7 @@ const V1 = "0x5317307D54e4452825765Ed20926E1b9Ecd5CC56";
 const MAX_BATCH = ethers.parseEther("0.01");
 const MIN_BATCH = ethers.parseEther("0.005");
 const INTERVAL = 1800n;
-const SECRET_PATH = (process.env.VAULT_NOTE_SECRET_FILE || path.join(ROOT, "buyback-vault-note-secret.json"));
+const SECRET_PATH = path.join(ROOT, "..", "mainnet-prep", "buyback-vault-note-secret.json");
 const RECORD_PATH = path.join(ROOT, "deployments.buyback-vault.json");
 
 async function main() {
@@ -24,7 +24,7 @@ async function main() {
   if (prev.version === 2) throw new Error("v2 already deployed per record");
   if (prev.vault.toLowerCase() !== V1.toLowerCase()) throw new Error("unexpected v1 in record");
 
-  const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(ROOT, ".env.mainnet-deployer")), "utf8")
+  const key = fs.readFileSync(path.join(ROOT, "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
     .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
   const provider = new ethers.JsonRpcProvider("https://bsc-dataseed.bnbchain.org", 56, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 56n) throw new Error("expected chainId 56");
@@ -92,7 +92,7 @@ async function main() {
     params: { maxBatchBnb: "0.01", minBatchBnb: "0.005", minIntervalSec: 1800 },
     noteOwnerId: ownerId.toString(), deployedAt: new Date().toISOString(),
     ownerWithdraw: "ownerWithdraw(address to, uint256 amount) onlyOwner; amount 0 = all available; pooled notes unaffected",
-    secretStorage: "local 0600 file + server 0600 (value not recorded here); reused from v1",
+    secretStorage: "local 0600 file in mainnet-prep + server 0600 (value not recorded here); reused from v1",
     v1Deprecated: { vault: V1, deployTx: prev.deployTx, note: "v1 non-withdrawable, balance 0, never funded, do not use / do not trigger" },
   };
   fs.writeFileSync(RECORD_PATH, JSON.stringify(record, null, 2));

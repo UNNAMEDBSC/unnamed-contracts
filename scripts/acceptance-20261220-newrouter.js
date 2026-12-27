@@ -11,7 +11,7 @@ const { ethers } = require("ethers");
 const snarkjs = require("snarkjs");
 const ctx = { console, crypto: globalThis.crypto };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync((process.env.SHIELD_CORE_PATH || path.join(__dirname, "..", "shield-core.js")), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "..", "tg-app", "miniapp", "shield-core.js"), "utf8"), ctx);
 const U = ctx.UnnamedShield;
 const ROUTER = "0xd7931429Ad66c04B792a3242Def78f410558FB44";
 const TOKEN = "0x0Bd65B560c5616f302635a4868FfceF3657f4848";
@@ -36,7 +36,7 @@ const CIRCUITS = {
   trade: { wasm: path.join(BUILD, "spend_split_multi.wasm"), zkey: path.join(BUILD, "spend_multi_groth16_final.zkey") },
   withdraw: { wasm: path.join(BUILD, "withdraw_multi.wasm"), zkey: path.join(BUILD, "withdraw_multi_groth16_final.zkey") },
 };
-const loadKey = () => fs.readFileSync(path.join(__dirname, "..", ".env.testnet"), "utf8").match(/^PRIVATE_KEY=(.+)$/m)[1].trim();
+const loadKey = () => fs.readFileSync(path.join(__dirname, "..", "..", "phase1", ".env.testnet"), "utf8").match(/^PRIVATE_KEY=(.+)$/m)[1].trim();
 async function prove(kind, input) {
   const c = CIRCUITS[kind]; const t0 = Date.now();
   const { proof, publicSignals } = await snarkjs.groth16.fullProve(input, c.wasm, c.zkey);

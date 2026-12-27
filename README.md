@@ -111,3 +111,7 @@ MIT，见 [LICENSE](LICENSE)。例外：生成的 Groth16 验证合约
 （`contracts/privacy/VerifierSpendMulti.sol` 与
 `contracts/privacy/VerifierWithdrawMulti.sol`）保留 snarkJS 的原始
 GPL-3.0 头，仍按该许可证授权。
+
+## Update 2026-12-28
+
+Synced with BSC/X Layer mainnet: X Layer ShieldRouter + adapters (V2/V3/V4/flap/multi-hop), FlapPresale v2, UniswapV3Adapter, PQLaunchAuthorizer (ML-DSA-65 signed launch, Hooke precompile, fail-closed until mainnet activation), UNN buyback-burn vault. Unaudited; single-party test trusted setup.

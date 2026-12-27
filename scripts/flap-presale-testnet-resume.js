@@ -34,7 +34,7 @@ async function main() {
     "https://bsc-testnet-rpc.publicnode.com", 97, { staticNetwork: true });
   if ((await provider.getNetwork()).chainId !== 97n) throw new Error("not testnet");
   const owner = new ethers.Wallet(keyFrom(
-    path.join(ROOT, ".env.testnet"),
+    path.join(ROOT, "..", "phase1", ".env.testnet"),
     "0xb089dDdcC8483FcFED0CC13Dea7a85ab84D86457"), provider);
   const record = JSON.parse(fs.readFileSync(RECORD, "utf8"));
   const notes = JSON.parse(fs.readFileSync(NOTES, "utf8"));

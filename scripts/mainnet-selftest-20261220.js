@@ -14,7 +14,7 @@ const { Custody } = require("./custody/custody");
 
 const USDT = "0x55d398326f99059fF775485246999027B3197955";
 const DEPOSIT = ethers.parseEther("0.005");
-const key = fs.readFileSync((process.env.DEPLOYER_ENV_FILE || path.join(__dirname, "..", ".env.mainnet-deployer")), "utf8")
+const key = fs.readFileSync(path.join(__dirname, "..", "..", "mainnet-prep", ".env.mainnet-deployer"), "utf8")
   .match(/^DEPLOYER_PRIVATE_KEY=(.+)$/m)[1].trim();
 const dir = path.join(__dirname, "..", "mainnet-selftest-data");
 fs.mkdirSync(dir, { recursive: true });

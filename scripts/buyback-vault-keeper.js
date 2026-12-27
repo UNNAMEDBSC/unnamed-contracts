@@ -15,8 +15,8 @@ const ROUTER = "0x26C032BDa064b5a96b21bd3dB29266119adFB253";
 const UNN = "0x3bd96570693f73d3e19a14a42f1a0763d6787777";
 const DEAD = "0x000000000000000000000000000000000000dEaD";
 const RELAY = process.env.RELAY_BASE || "https://relay.unnamed.meme";
-const STATE_PATH = process.env.VAULT_STATE_FILE || path.join(__dirname, "..", "buyback-vault-state.json");
-const SECRET_PATH = process.env.VAULT_NOTE_SECRET_FILE || path.join(__dirname, "..", "buyback-vault-note-secret.json");
+const STATE_PATH = process.env.VAULT_STATE_FILE || path.join(__dirname, "..", "..", "mainnet-prep", "buyback-vault-state.json");
+const SECRET_PATH = process.env.VAULT_NOTE_SECRET_FILE || path.join(__dirname, "..", "..", "mainnet-prep", "buyback-vault-note-secret.json");
 const CHECK = process.argv.includes("--check");
 
 const VAULT_ABI = [

@@ -13,7 +13,7 @@ pragma circom 2.2.2;
 //   route parameters (routeHash = keccak256(extraData) mod FIELD_R,
 //   checked by the contract) so a relayer cannot reroute a proof.
 // Note commitment = H8([16, assetId, amount, ownerId, blinding, origin])
-// Note construction (type0 deposit tag /
+// Origin construction identical to phase3 (type0 deposit tag /
 // type1 origin commitment). Single-party TEST setup only.
 
 include "common.circom";

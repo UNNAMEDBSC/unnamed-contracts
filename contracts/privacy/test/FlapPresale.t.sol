@@ -10,6 +10,7 @@ interface VmFP {
     function sign(uint256, bytes32) external returns (uint8, bytes32, bytes32);
     function addr(uint256) external returns (address);
     function expectEmit(bool, bool, bool, bool, address) external;
+    function expectRevert(bytes4) external;
 }
 
 /// Minimal flap token minted by the mock Portal.
@@ -957,5 +958,57 @@ contract FlapPresaleTest {
         emit SmallRedeemed(pid2, fresh, smallShares);
         vm.prank(alice);
         router.buyVia{value: 0.0001 ether}(address(presale), flap2, 0, extra);
+    }
+
+    /// swap() is ShieldRouter-only: a direct call must revert on all
+    /// three legs (subscribe / exit / permit redeem) so a mempool
+    /// observer cannot copy a redemption permit (which does not bind
+    /// the recipient) and claim the flap tokens to their own address.
+    /// The same legs through the router (the shield) still work, and
+    /// the permit nonce is untouched by the blocked attempt.
+    function testSwapOnlyShield() public {
+        (uint256 pid, address share) = _create(1 ether, 0);
+        // direct subscribe attempt (attacker = bob, recipient = bob)
+        vm.prank(bob);
+        vm.expectRevert(FlapPrivacyPresale.OnlyShield.selector);
+        presale.swap{value: 0.1 ether}(address(0), share, 0.1 ether, 0, bob, "");
+        require(presale.getProject(pid).poolRaised == 0, "no direct subscribe");
+        // shield subscribe works
+        _buyPool(alice, share, 0.5 ether);
+        uint256 aliceShares = router.noteBalance(alice, share);
+        // direct exit attempt: even holding shares + approval, blocked
+        vm.prank(alice);
+        router.unwrapSim(share, alice, aliceShares);
+        vm.prank(alice);
+        PresaleShareToken(share).approve(address(presale), aliceShares);
+        vm.prank(alice);
+        vm.expectRevert(FlapPrivacyPresale.OnlyShield.selector);
+        presale.swap(share, address(0), aliceShares, 0, alice, "");
+        require(PresaleShareToken(share).balanceOf(alice) == aliceShares, "shares intact after direct exit");
+        // public exit still permissionless (own shares, 1% fee)
+        vm.prank(alice);
+        presale.exitPublic(pid, aliceShares);
+        // refill, launch, then the permit front-run attempt
+        _buyPool(alice, share, 0.5 ether);
+        _buyPool(bob, share, 0.5 ether);
+        address flap = presale.launch(pid);
+        uint256 freshKey = 0xF12E8;
+        address fresh = vm.addr(freshKey);
+        uint256 redeemShares = router.noteBalance(alice, share);
+        vm.prank(alice);
+        router.unwrapSim(share, fresh, redeemShares);
+        bytes memory extra = _permitExtra(pid, share, fresh, freshKey, redeemShares);
+        // attacker copies extraData from the mempool, recipient = attacker
+        vm.prank(bob);
+        vm.expectRevert(FlapPrivacyPresale.OnlyShield.selector);
+        presale.swap{value: 0.0001 ether}(address(0), flap, 0.0001 ether, 0, bob, extra);
+        require(PresaleShareToken(share).nonces(fresh) == 0, "permit not consumed by front-run");
+        require(PresaleShareToken(share).balanceOf(fresh) == redeemShares, "victim shares intact");
+        require(MockFlapCoinFP(flap).balanceOf(bob) == 0, "attacker got nothing");
+        // the real redemption through the shield still lands
+        vm.prank(alice);
+        uint256 flapOut = router.buyVia{value: 0.0001 ether}(address(presale), flap, 0, extra);
+        require(flapOut == 400_000_000 ether, "shield redeem works");
+        require(router.noteBalance(alice, flap) == flapOut, "flap note credited to spender");
     }
 }
